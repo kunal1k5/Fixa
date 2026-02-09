@@ -194,4 +194,3 @@ class _AssignedRepair {
   final String status;
   final String eta;
 }
-

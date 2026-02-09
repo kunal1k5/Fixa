@@ -1,159 +1,346 @@
-﻿import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
-class RepairRequestDetailsScreen extends StatelessWidget {
-  const RepairRequestDetailsScreen({super.key});
+import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/spacing.dart';
+import '../../../core/widgets/pressable_scale.dart';
+import 'admin_assign_technician_screen.dart';
 
-  @override
-  Widget build(BuildContext context) {
-    final List<MediaItemData> mediaItems = <MediaItemData>[
-      const MediaItemData.image(
-        thumbnailUrl: 'https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=900',
-      ),
-      const MediaItemData.image(
-        thumbnailUrl: 'https://images.unsplash.com/photo-1603899122634-f086ca5f5ddd?w=900',
-      ),
-      const MediaItemData.video(
-        thumbnailUrl: 'https://images.unsplash.com/photo-1517336714739-489689fd1ca8?w=900',
-        durationLabel: '00:19',
-      ),
-      const MediaItemData.image(
-        thumbnailUrl: 'https://images.unsplash.com/photo-1580910051074-3eb694886505?w=900',
-      ),
-    ];
-
-    return Scaffold(
-      body: DecoratedBox(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: <Color>[Color(0xFFF9FBFF), Color(0xFFF2F6FF), Color(0xFFEAF0FF)],
-          ),
-        ),
-        child: SafeArea(
-          child: CustomScrollView(
-            physics: const BouncingScrollPhysics(),
-            slivers: <Widget>[
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-                  child: RequestHeader(
-                    status: RequestStatus.newRequest,
-                    onBackTap: () {
-                      if (Navigator.of(context).canPop()) {
-                        Navigator.of(context).pop();
-                      }
-                    },
-                  ),
-                ),
-              ),
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
-                  child: const SummaryCard(
-                    customerName: 'Rahul Mehta',
-                    contactMasked: '+91 98XXXXXX21',
-                    device: 'Apple iPhone 13',
-                    issue: 'Screen damage and touch response lag',
-                  ),
-                ),
-              ),
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
-                  child: _SectionTitle(title: 'Uploaded media'),
-                ),
-              ),
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
-                  child: MediaGallery(items: mediaItems),
-                ),
-              ),
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
-                  child: _SectionTitle(title: 'AI detection summary'),
-                ),
-              ),
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
-                  child: const _AiSummaryCard(),
-                ),
-              ),
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
-                  child: _SectionTitle(title: 'Repair estimate'),
-                ),
-              ),
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 90),
-                  child: const EstimateCard(
-                    costRange: 'Rs 1,500 - Rs 1,800',
-                    completionTime: 'Today, 7:30 PM',
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-      bottomNavigationBar: const ActionButtons(
-        primaryLabel: 'Accept Request',
-      ),
-    );
-  }
+enum RequestStatus {
+  newRequest,
+  assigned,
+  diagnosisCompleted,
+  repairing,
+  readyForDelivery,
+  completed,
 }
 
-class RequestHeader extends StatelessWidget {
-  const RequestHeader({
-    required this.status,
-    required this.onBackTap,
+class RepairRequestDetailsScreen extends StatefulWidget {
+  const RepairRequestDetailsScreen({
+    this.requestId = 'FIXA-RP-2026-0142',
+    this.customerName = 'Rahul Mehta',
+    this.contactMasked = '+91 98XXXXXX21',
+    this.device = 'Apple iPhone 13',
+    this.issue = 'Screen damage and touch response lag',
+    this.initialStatus = RequestStatus.newRequest,
     super.key,
   });
 
-  final RequestStatus status;
-  final VoidCallback onBackTap;
+  final String requestId;
+  final String customerName;
+  final String contactMasked;
+  final String device;
+  final String issue;
+  final RequestStatus initialStatus;
+
+  @override
+  State<RepairRequestDetailsScreen> createState() =>
+      _RepairRequestDetailsScreenState();
+}
+
+class _RepairRequestDetailsScreenState
+    extends State<RepairRequestDetailsScreen> {
+  static const List<_MediaItemData> _media = <_MediaItemData>[
+    _MediaItemData.image(
+      thumbnailUrl:
+          'https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=900',
+    ),
+    _MediaItemData.image(
+      thumbnailUrl:
+          'https://images.unsplash.com/photo-1603899122634-f086ca5f5ddd?w=900',
+    ),
+    _MediaItemData.video(
+      thumbnailUrl:
+          'https://images.unsplash.com/photo-1517336714739-489689fd1ca8?w=900',
+      durationLabel: '00:19',
+    ),
+    _MediaItemData.image(
+      thumbnailUrl:
+          'https://images.unsplash.com/photo-1580910051074-3eb694886505?w=900',
+    ),
+  ];
+
+  static const List<_IssueConfidence> _detectedIssues = <_IssueConfidence>[
+    _IssueConfidence(issue: 'Screen damage', confidence: 'High'),
+    _IssueConfidence(issue: 'Touch lag', confidence: 'Medium'),
+  ];
+
+  late RequestStatus _selectedStatus;
+  String _assignedTechnician = 'Not assigned';
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedStatus = widget.initialStatus;
+  }
+
+  String _statusLabel(RequestStatus status) {
+    switch (status) {
+      case RequestStatus.newRequest:
+        return 'New';
+      case RequestStatus.assigned:
+        return 'Assigned';
+      case RequestStatus.diagnosisCompleted:
+        return 'Diagnosis';
+      case RequestStatus.repairing:
+        return 'Repairing';
+      case RequestStatus.readyForDelivery:
+        return 'Ready';
+      case RequestStatus.completed:
+        return 'Completed';
+    }
+  }
+
+  Future<void> _openAssignTechnician() async {
+    final String? selected = await Navigator.of(context).push<String>(
+      MaterialPageRoute<String>(
+        builder: (_) => AdminAssignTechnicianScreen(
+          requestId: widget.requestId,
+          deviceModel: widget.device,
+        ),
+      ),
+    );
+
+    if (selected == null || !mounted) return;
+    setState(() {
+      _assignedTechnician = selected;
+      _selectedStatus = RequestStatus.assigned;
+    });
+  }
+
+  void _updateStatus() {
+    HapticFeedback.mediumImpact();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          'Status updated to ${_statusLabel(_selectedStatus)} (UI placeholder).',
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    final TextTheme textTheme = GoogleFonts.interTextTheme(Theme.of(context).textTheme);
+    final TextTheme textTheme = Theme.of(context).textTheme;
 
-    return Row(
-      children: <Widget>[
-        IconButton.filledTonal(
-          onPressed: onBackTap,
-          icon: const Icon(Icons.arrow_back_rounded),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Text(
-            'Repair Request Details',
-            style: textTheme.titleLarge?.copyWith(
-              color: const Color(0xFF132D63),
-              fontWeight: FontWeight.w800,
-            ),
+    return Scaffold(
+      backgroundColor: AppColors.backgroundLight,
+      appBar: AppBar(
+        title: const Text('Repair Request Details'),
+        actions: <Widget>[
+          Padding(
+            padding: const EdgeInsets.only(right: 12),
+            child: _StatusBadge(label: _statusLabel(_selectedStatus)),
           ),
+        ],
+      ),
+      body: SafeArea(
+        top: false,
+        child: ListView(
+          physics: const BouncingScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
+          children: <Widget>[
+            _SummaryCard(
+              requestId: widget.requestId,
+              customerName: widget.customerName,
+              contactMasked: widget.contactMasked,
+              device: widget.device,
+              issue: widget.issue,
+            ),
+            const SizedBox(height: 18),
+            const _SectionTitle(title: 'Uploaded media'),
+            const SizedBox(height: 10),
+            SizedBox(
+              height: 130,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                physics: const BouncingScrollPhysics(),
+                itemCount: _media.length,
+                separatorBuilder: (_, __) => const SizedBox(width: 10),
+                itemBuilder: (BuildContext context, int index) {
+                  return _MediaThumbnail(item: _media[index]);
+                },
+              ),
+            ),
+            const SizedBox(height: 18),
+            const _SectionTitle(title: 'AI detection summary'),
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+                border: Border.all(color: const Color(0xFFDDE6FA)),
+              ),
+              child: Column(
+                children: _detectedIssues
+                    .map((_IssueConfidence issue) {
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: Row(
+                          children: <Widget>[
+                            const Icon(
+                              Icons.auto_awesome_rounded,
+                              color: AppColors.primary,
+                              size: 18,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                issue.issue,
+                                style: textTheme.bodyMedium?.copyWith(
+                                  color: AppColors.textPrimary,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                            Text(
+                              '${issue.confidence} confidence',
+                              style: textTheme.labelMedium?.copyWith(
+                                color: AppColors.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    })
+                    .toList(growable: false),
+              ),
+            ),
+            const SizedBox(height: 18),
+            const _SectionTitle(title: 'Assign technician'),
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+                boxShadow: AppShadows.cardSoft,
+              ),
+              child: Row(
+                children: <Widget>[
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text(
+                          _assignedTechnician,
+                          style: textTheme.titleSmall?.copyWith(
+                            color: AppColors.textPrimary,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Assign a technician to start operations',
+                          style: textTheme.bodySmall?.copyWith(
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: _openAssignTechnician,
+                    child: const Text('Assign'),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 18),
+            const _SectionTitle(title: 'Update repair status'),
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+                boxShadow: AppShadows.cardSoft,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: RequestStatus.values
+                        .map((RequestStatus status) {
+                          final bool isActive = status == _selectedStatus;
+                          return ChoiceChip(
+                            label: Text(_statusLabel(status)),
+                            selected: isActive,
+                            onSelected: (_) {
+                              setState(() => _selectedStatus = status);
+                            },
+                          );
+                        })
+                        .toList(growable: false),
+                  ),
+                  const SizedBox(height: 12),
+                  PressableScale(
+                    hapticFeedback: true,
+                    child: FilledButton(
+                      onPressed: _updateStatus,
+                      child: const Text('Update Status'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 18),
+            const _SectionTitle(title: 'Repair estimate'),
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+                border: Border.all(color: const Color(0xFFDDE6FA)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    'Estimated repair cost',
+                    style: textTheme.labelLarge?.copyWith(
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Rs 1,500 - Rs 1,800',
+                    style: textTheme.headlineSmall?.copyWith(
+                      color: AppColors.textPrimary,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Final confirmation after inspection',
+                    style: textTheme.bodySmall?.copyWith(
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
-        _StatusBadge(status: status),
-      ],
+      ),
     );
   }
 }
 
-class SummaryCard extends StatelessWidget {
-  const SummaryCard({
+class _SummaryCard extends StatelessWidget {
+  const _SummaryCard({
+    required this.requestId,
     required this.customerName,
     required this.contactMasked,
     required this.device,
     required this.issue,
-    super.key,
   });
 
+  final String requestId;
   final String customerName;
   final String contactMasked;
   final String device;
@@ -161,412 +348,49 @@ class SummaryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final TextTheme textTheme = GoogleFonts.interTextTheme(Theme.of(context).textTheme);
+    final TextTheme textTheme = Theme.of(context).textTheme;
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(22),
-        boxShadow: const <BoxShadow>[
-          BoxShadow(color: Color(0x14102B7A), blurRadius: 16, offset: Offset(0, 8)),
-        ],
-      ),
-      child: Column(
-        children: <Widget>[
-          Row(
-            children: <Widget>[
-              Expanded(
-                child: _InfoTile(
-                  label: 'Customer',
-                  value: customerName,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _InfoTile(
-                  label: 'Contact',
-                  value: contactMasked,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: <Widget>[
-              Expanded(
-                child: _InfoTile(
-                  label: 'Device',
-                  value: device,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _InfoTile(
-                  label: 'Issue summary',
-                  value: issue,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: Text(
-              'Last updated 5 mins ago',
-              style: textTheme.bodySmall?.copyWith(
-                color: const Color(0xFF7B8BAC),
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class MediaGallery extends StatelessWidget {
-  const MediaGallery({required this.items, super.key});
-
-  final List<MediaItemData> items;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: 130,
-      child: ListView.separated(
-        physics: const BouncingScrollPhysics(),
-        scrollDirection: Axis.horizontal,
-        itemBuilder: (BuildContext context, int index) {
-          return MediaThumbnail(item: items[index]);
-        },
-        separatorBuilder: (_, __) => const SizedBox(width: 10),
-        itemCount: items.length,
-      ),
-    );
-  }
-}
-
-class MediaThumbnail extends StatelessWidget {
-  const MediaThumbnail({required this.item, super.key});
-
-  final MediaItemData item;
-
-  void _openImageViewer(BuildContext context, String url) {
-    showDialog<void>(
-      context: context,
-      builder: (_) {
-        return Dialog.fullscreen(
-          child: Stack(
-            children: <Widget>[
-              InteractiveViewer(
-                minScale: 1,
-                maxScale: 4,
-                child: Container(
-                  color: Colors.black,
-                  alignment: Alignment.center,
-                  child: Image.network(
-                    url,
-                    fit: BoxFit.contain,
-                    loadingBuilder: (context, child, progress) {
-                      if (progress == null) return child;
-                      return const Center(child: CircularProgressIndicator());
-                    },
-                    errorBuilder: (_, __, ___) {
-                      return const Center(
-                        child: Icon(Icons.broken_image_rounded, color: Colors.white, size: 56),
-                      );
-                    },
-                  ),
-                ),
-              ),
-              Positioned(
-                top: 18,
-                left: 14,
-                child: IconButton.filledTonal(
-                  onPressed: () => Navigator.of(context).pop(),
-                  icon: const Icon(Icons.close_rounded),
-                ),
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
-  void _openVideoModal(BuildContext context) {
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) {
-        final TextTheme textTheme = GoogleFonts.interTextTheme(Theme.of(context).textTheme);
-
-        return Container(
-          margin: const EdgeInsets.all(14),
-          padding: const EdgeInsets.all(18),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(22),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Text(
-                'Video preview',
-                style: textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w800,
-                  color: const Color(0xFF173A7C),
-                ),
-              ),
-              const SizedBox(height: 10),
-              Container(
-                width: double.infinity,
-                height: 200,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF1F5FF),
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: const Center(
-                  child: Icon(Icons.play_circle_fill_rounded, size: 60, color: Color(0xFF355DDE)),
-                ),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                'UI-only placeholder for video player.',
-                style: textTheme.bodyMedium?.copyWith(
-                  color: const Color(0xFF5F6E8E),
-                ),
-              ),
-              const SizedBox(height: 14),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(14),
-        onTap: () {
-          if (item.type == MediaType.image) {
-            _openImageViewer(context, item.thumbnailUrl);
-          } else {
-            _openVideoModal(context);
-          }
-        },
-        child: Ink(
-          width: 150,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
-            color: Colors.white,
-            boxShadow: const <BoxShadow>[
-              BoxShadow(color: Color(0x14102B7A), blurRadius: 10, offset: Offset(0, 5)),
-            ],
-          ),
-          child: Stack(
-            children: <Widget>[
-              Positioned.fill(
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(14),
-                  child: Image.network(
-                    item.thumbnailUrl,
-                    fit: BoxFit.cover,
-                    loadingBuilder: (context, child, progress) {
-                      if (progress == null) return child;
-                      return Container(
-                        color: const Color(0xFFF1F5FF),
-                        alignment: Alignment.center,
-                        child: const CircularProgressIndicator(strokeWidth: 2.2),
-                      );
-                    },
-                    errorBuilder: (_, __, ___) {
-                      return Container(
-                        color: const Color(0xFFF1F5FF),
-                        alignment: Alignment.center,
-                        child: const Icon(Icons.broken_image_rounded, color: Color(0xFF7A8DB5)),
-                      );
-                    },
-                  ),
-                ),
-              ),
-              if (item.type == MediaType.video)
-                Positioned.fill(
-                  child: Container(
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(14),
-                      color: const Color(0x550C1A3D),
-                    ),
-                    child: const Center(
-                      child: Icon(Icons.play_circle_fill_rounded, color: Colors.white, size: 42),
-                    ),
-                  ),
-                ),
-              if (item.type == MediaType.video)
-                Positioned(
-                  right: 8,
-                  bottom: 8,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                    decoration: BoxDecoration(
-                      color: const Color(0xCC132D63),
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Text(
-                      item.durationLabel ?? '00:00',
-                      style: GoogleFonts.inter(
-                        color: Colors.white,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class EstimateCard extends StatelessWidget {
-  const EstimateCard({
-    required this.costRange,
-    required this.completionTime,
-    super.key,
-  });
-
-  final String costRange;
-  final String completionTime;
-
-  @override
-  Widget build(BuildContext context) {
-    final TextTheme textTheme = GoogleFonts.interTextTheme(Theme.of(context).textTheme);
-
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(22),
-        boxShadow: const <BoxShadow>[
-          BoxShadow(color: Color(0x14102B7A), blurRadius: 14, offset: Offset(0, 7)),
-        ],
+        borderRadius: BorderRadius.circular(AppSpacing.radius),
+        boxShadow: AppShadows.card,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Row(
-            children: <Widget>[
-              const Icon(Icons.currency_rupee_rounded, color: Color(0xFF355DDE), size: 20),
-              const SizedBox(width: 8),
-              Text(
-                costRange,
-                style: textTheme.titleMedium?.copyWith(
-                  color: const Color(0xFF1A3A78),
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: <Widget>[
-              const Icon(Icons.schedule_rounded, color: Color(0xFF355DDE), size: 20),
-              const SizedBox(width: 8),
-              Text(
-                completionTime,
-                style: textTheme.bodyLarge?.copyWith(
-                  color: const Color(0xFF2B4477),
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
           Text(
-            'Final confirmation after inspection',
-            style: textTheme.bodySmall?.copyWith(
-              color: const Color(0xFF7A8CAD),
-              fontWeight: FontWeight.w600,
+            requestId,
+            style: textTheme.labelMedium?.copyWith(
+              color: const Color(0xFF7D8FB2),
+              fontWeight: FontWeight.w700,
             ),
           ),
-        ],
-      ),
-    );
-  }
-}
-
-class ActionButtons extends StatelessWidget {
-  const ActionButtons({
-    required this.primaryLabel,
-    super.key,
-  });
-
-  final String primaryLabel;
-
-  @override
-  Widget build(BuildContext context) {
-    final TextTheme textTheme = GoogleFonts.interTextTheme(Theme.of(context).textTheme);
-
-    return SafeArea(
-      minimum: const EdgeInsets.fromLTRB(20, 8, 20, 14),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          Material(
-            color: Colors.transparent,
-            child: InkWell(
-              borderRadius: BorderRadius.circular(20),
-              onTap: () {
-                // Placeholder primary action.
-              },
-              child: Ink(
-                height: 56,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(20),
-                  gradient: const LinearGradient(
-                    begin: Alignment.centerLeft,
-                    end: Alignment.centerRight,
-                    colors: <Color>[Color(0xFF2F63E6), Color(0xFF547BEE)],
-                  ),
-                  boxShadow: const <BoxShadow>[
-                    BoxShadow(color: Color(0x332F63E6), blurRadius: 14, offset: Offset(0, 7)),
-                  ],
-                ),
-                child: Center(
-                  child: Text(
-                    primaryLabel,
-                    style: textTheme.titleMedium?.copyWith(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
+          const SizedBox(height: 10),
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: _InfoTile(label: 'Customer', value: customerName),
               ),
-            ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _InfoTile(label: 'Contact', value: contactMasked),
+              ),
+            ],
           ),
-          const SizedBox(height: 6),
-          TextButton(
-            onPressed: () {
-              // Placeholder secondary action.
-            },
-            child: Text(
-              'Edit details',
-              style: textTheme.labelLarge?.copyWith(
-                color: const Color(0xFF345DDE),
-                fontWeight: FontWeight.w600,
+          const SizedBox(height: 10),
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: _InfoTile(label: 'Device', value: device),
               ),
-            ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _InfoTile(label: 'Issue', value: issue),
+              ),
+            ],
           ),
         ],
       ),
@@ -582,7 +406,7 @@ class _InfoTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final TextTheme textTheme = GoogleFonts.interTextTheme(Theme.of(context).textTheme);
+    final TextTheme textTheme = Theme.of(context).textTheme;
 
     return Container(
       padding: const EdgeInsets.all(12),
@@ -597,7 +421,6 @@ class _InfoTile extends StatelessWidget {
             label,
             style: textTheme.labelSmall?.copyWith(
               color: const Color(0xFF7E8EAF),
-              fontWeight: FontWeight.w600,
             ),
           ),
           const SizedBox(height: 4),
@@ -606,7 +429,7 @@ class _InfoTile extends StatelessWidget {
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: textTheme.bodyMedium?.copyWith(
-              color: const Color(0xFF1E376A),
+              color: AppColors.textPrimary,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -616,80 +439,156 @@ class _InfoTile extends StatelessWidget {
   }
 }
 
-class _AiSummaryCard extends StatelessWidget {
-  const _AiSummaryCard();
+class _MediaThumbnail extends StatelessWidget {
+  const _MediaThumbnail({required this.item});
+
+  final _MediaItemData item;
+
+  Future<void> _openImage(BuildContext context) async {
+    await showDialog<void>(
+      context: context,
+      builder: (_) => Dialog.fullscreen(
+        child: Stack(
+          children: <Widget>[
+            Positioned.fill(
+              child: Container(
+                color: Colors.black,
+                alignment: Alignment.center,
+                child: Image.network(item.thumbnailUrl, fit: BoxFit.contain),
+              ),
+            ),
+            Positioned(
+              top: 18,
+              left: 14,
+              child: IconButton.filledTonal(
+                onPressed: () => Navigator.of(context).pop(),
+                icon: const Icon(Icons.close_rounded),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openVideoPreview(BuildContext context) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (_) => Container(
+        margin: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(18),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            const Text(
+              'Video preview',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 10),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: Stack(
+                children: <Widget>[
+                  AspectRatio(
+                    aspectRatio: 16 / 9,
+                    child: Image.network(item.thumbnailUrl, fit: BoxFit.cover),
+                  ),
+                  const Positioned.fill(
+                    child: ColoredBox(color: Color(0x550C1A3D)),
+                  ),
+                  const Positioned.fill(
+                    child: Center(
+                      child: Icon(
+                        Icons.play_circle_fill_rounded,
+                        size: 52,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 10),
+            const Text('UI-only player placeholder.'),
+            const SizedBox(height: 10),
+          ],
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    final TextTheme textTheme = GoogleFonts.interTextTheme(Theme.of(context).textTheme);
-
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFDDE5FA)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Row(
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: () {
+          if (item.type == _MediaType.image) {
+            _openImage(context);
+          } else {
+            _openVideoPreview(context);
+          }
+        },
+        child: Ink(
+          width: 150,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            color: Colors.white,
+            boxShadow: AppShadows.cardSoft,
+          ),
+          child: Stack(
             children: <Widget>[
-              const Icon(Icons.auto_awesome_rounded, color: Color(0xFF355DDE), size: 18),
-              const SizedBox(width: 6),
-              Text(
-                'Screen damage, touch lag',
-                style: textTheme.bodyLarge?.copyWith(
-                  color: const Color(0xFF1F3A72),
-                  fontWeight: FontWeight.w700,
+              Positioned.fill(
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(14),
+                  child: Image.network(item.thumbnailUrl, fit: BoxFit.cover),
                 ),
               ),
+              if (item.type == _MediaType.video)
+                const Positioned.fill(
+                  child: ColoredBox(color: Color(0x550C1A3D)),
+                ),
+              if (item.type == _MediaType.video)
+                const Center(
+                  child: Icon(
+                    Icons.play_circle_fill_rounded,
+                    color: Colors.white,
+                    size: 42,
+                  ),
+                ),
+              if (item.type == _MediaType.video)
+                Positioned(
+                  right: 8,
+                  bottom: 8,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xCC132D63),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      item.durationLabel ?? '00:00',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ),
             ],
           ),
-          const SizedBox(height: 6),
-          Text(
-            'Confidence: High',
-            style: textTheme.labelMedium?.copyWith(
-              color: const Color(0xFF60759F),
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _StatusBadge extends StatelessWidget {
-  const _StatusBadge({required this.status});
-
-  final RequestStatus status;
-
-  @override
-  Widget build(BuildContext context) {
-    final String label;
-    switch (status) {
-      case RequestStatus.newRequest:
-        label = 'New';
-      case RequestStatus.ongoing:
-        label = 'Ongoing';
-      case RequestStatus.completed:
-        label = 'Completed';
-    }
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: const Color(0x1A345DDE),
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Text(
-        label,
-        style: GoogleFonts.inter(
-          color: const Color(0xFF345DDE),
-          fontSize: 12,
-          fontWeight: FontWeight.w700,
         ),
       ),
     );
@@ -703,31 +602,60 @@ class _SectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final TextTheme textTheme = GoogleFonts.interTextTheme(Theme.of(context).textTheme);
-
     return Text(
       title,
-      style: textTheme.titleLarge?.copyWith(
-        color: const Color(0xFF132D63),
+      style: Theme.of(context).textTheme.titleLarge?.copyWith(
+        color: AppColors.textPrimary,
         fontWeight: FontWeight.w800,
       ),
     );
   }
 }
 
-enum RequestStatus { newRequest, ongoing, completed }
+class _StatusBadge extends StatelessWidget {
+  const _StatusBadge({required this.label});
 
-enum MediaType { image, video }
+  final String label;
 
-class MediaItemData {
-  const MediaItemData.image({required this.thumbnailUrl})
-      : type = MediaType.image,
-        durationLabel = null;
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: const Color(0x1A345DDE),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        label,
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+          color: AppColors.primary,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
+  }
+}
 
-  const MediaItemData.video({required this.thumbnailUrl, required this.durationLabel})
-      : type = MediaType.video;
+class _IssueConfidence {
+  const _IssueConfidence({required this.issue, required this.confidence});
 
-  final MediaType type;
+  final String issue;
+  final String confidence;
+}
+
+enum _MediaType { image, video }
+
+class _MediaItemData {
+  const _MediaItemData.image({required this.thumbnailUrl})
+    : type = _MediaType.image,
+      durationLabel = null;
+
+  const _MediaItemData.video({
+    required this.thumbnailUrl,
+    required this.durationLabel,
+  }) : type = _MediaType.video;
+
+  final _MediaType type;
   final String thumbnailUrl;
   final String? durationLabel;
 }

@@ -1,8 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
-import '../../../core/theme/spacing.dart';
-import '../../../core/widgets/fade_slide_in.dart';
+import '../../../core/widgets/app_interactive_card.dart';
 import 'repair_request_details_screen.dart';
 
 enum AdminRequestFilter { newRequest, assigned, inProgress, completed }
@@ -17,37 +18,75 @@ class AdminRepairRequestsScreen extends StatefulWidget {
 
 class _AdminRepairRequestsScreenState extends State<AdminRepairRequestsScreen> {
   AdminRequestFilter _filter = AdminRequestFilter.newRequest;
+  bool _showLoading = true;
+  Timer? _loadingTimer;
 
   static const List<_AdminRequestItem> _requests = <_AdminRequestItem>[
     _AdminRequestItem(
+      requestId: 'FIXA-RP-2026-0142',
       customerName: 'Rahul Mehta',
+      contactMasked: '+91 98XXXXXX21',
       deviceModel: 'iPhone 13',
       issue: 'Screen damage',
       status: AdminRequestFilter.newRequest,
       updatedAt: '10 mins ago',
     ),
     _AdminRequestItem(
+      requestId: 'FIXA-RP-2026-0141',
       customerName: 'Neha Jain',
+      contactMasked: '+91 98XXXXXX85',
       deviceModel: 'Samsung S23',
       issue: 'Battery issue',
       status: AdminRequestFilter.assigned,
       updatedAt: '22 mins ago',
     ),
     _AdminRequestItem(
+      requestId: 'FIXA-RP-2026-0140',
       customerName: 'Arjun Kapoor',
+      contactMasked: '+91 98XXXXXX54',
       deviceModel: 'OnePlus 11R',
       issue: 'Water damage',
       status: AdminRequestFilter.inProgress,
       updatedAt: '45 mins ago',
     ),
     _AdminRequestItem(
+      requestId: 'FIXA-RP-2026-0137',
       customerName: 'Priya Sharma',
+      contactMasked: '+91 98XXXXXX77',
       deviceModel: 'Redmi Note 13',
       issue: 'Charging issue',
       status: AdminRequestFilter.completed,
       updatedAt: 'Today, 1:40 PM',
     ),
   ];
+
+  RequestStatus _mapStatus(AdminRequestFilter status) {
+    switch (status) {
+      case AdminRequestFilter.newRequest:
+        return RequestStatus.newRequest;
+      case AdminRequestFilter.assigned:
+        return RequestStatus.assigned;
+      case AdminRequestFilter.inProgress:
+        return RequestStatus.repairing;
+      case AdminRequestFilter.completed:
+        return RequestStatus.completed;
+    }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _loadingTimer = Timer(const Duration(milliseconds: 360), () {
+      if (!mounted) return;
+      setState(() => _showLoading = false);
+    });
+  }
+
+  @override
+  void dispose() {
+    _loadingTimer?.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -68,7 +107,7 @@ class _AdminRepairRequestsScreenState extends State<AdminRepairRequestsScreen> {
                 child: Text(
                   'Repair Requests',
                   style: textTheme.headlineSmall?.copyWith(
-                    color: const Color(0xFF132D63),
+                    color: AppColors.textPrimary,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
@@ -103,7 +142,14 @@ class _AdminRepairRequestsScreenState extends State<AdminRepairRequestsScreen> {
                 ),
               ),
             ),
-            if (visible.isEmpty)
+            if (_showLoading)
+              const SliverToBoxAdapter(
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(20, 16, 20, 0),
+                  child: _RequestsSkeleton(),
+                ),
+              )
+            else if (visible.isEmpty)
               SliverFillRemaining(
                 hasScrollBody: false,
                 child: Center(
@@ -121,74 +167,71 @@ class _AdminRepairRequestsScreenState extends State<AdminRepairRequestsScreen> {
                 separatorBuilder: (_, __) => const SizedBox(height: 10),
                 itemBuilder: (BuildContext context, int index) {
                   final _AdminRequestItem item = visible[index];
-                  return FadeSlideIn(
-                    delay: Duration(milliseconds: 60 + (index * 60)),
-                    child: Padding(
-                      padding: EdgeInsets.fromLTRB(
-                        20,
-                        index == 0 ? 16 : 0,
-                        20,
-                        0,
-                      ),
-                      child: Material(
-                        color: Colors.transparent,
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(
-                            AppSpacing.radiusSm,
-                          ),
-                          onTap: () {
-                            Navigator.of(context).push(
-                              MaterialPageRoute<void>(
-                                builder: (_) =>
-                                    const RepairRequestDetailsScreen(),
-                              ),
-                            );
-                          },
-                          child: Ink(
-                            padding: const EdgeInsets.all(AppSpacing.md),
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(
-                                AppSpacing.radiusSm,
-                              ),
-                              boxShadow: AppShadows.cardSoft,
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: <Widget>[
-                                Row(
-                                  children: <Widget>[
-                                    Expanded(
-                                      child: Text(
-                                        item.customerName,
-                                        style: textTheme.titleMedium?.copyWith(
-                                          color: AppColors.textPrimary,
-                                          fontWeight: FontWeight.w800,
-                                        ),
-                                      ),
-                                    ),
-                                    _StatusChip(status: item.status),
-                                  ],
-                                ),
-                                const SizedBox(height: 8),
-                                Text(
-                                  '${item.deviceModel} · ${item.issue}',
-                                  style: textTheme.bodyMedium?.copyWith(
-                                    color: AppColors.textSecondary,
-                                  ),
-                                ),
-                                const SizedBox(height: 8),
-                                Text(
-                                  item.updatedAt,
-                                  style: textTheme.labelMedium?.copyWith(
-                                    color: const Color(0xFF7B8EB3),
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ],
+                  return Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      20,
+                      index == 0 ? 16 : 0,
+                      20,
+                      0,
+                    ),
+                    child: AppInteractiveCard(
+                      animated: true,
+                      delay: Duration(milliseconds: 60 + (index * 60)),
+                      onTap: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => RepairRequestDetailsScreen(
+                              requestId: item.requestId,
+                              customerName: item.customerName,
+                              contactMasked: item.contactMasked,
+                              device: item.deviceModel,
+                              issue: item.issue,
+                              initialStatus: _mapStatus(item.status),
                             ),
                           ),
-                        ),
+                        );
+                      },
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Row(
+                            children: <Widget>[
+                              Expanded(
+                                child: Text(
+                                  item.customerName,
+                                  style: textTheme.titleMedium?.copyWith(
+                                    color: AppColors.textPrimary,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ),
+                              _StatusChip(status: item.status),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            '${item.deviceModel} | ${item.issue}',
+                            style: textTheme.bodyMedium?.copyWith(
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            item.requestId,
+                            style: textTheme.labelMedium?.copyWith(
+                              color: AppColors.textSecondary,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            item.updatedAt,
+                            style: textTheme.labelMedium?.copyWith(
+                              color: AppColors.textSecondary,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   );
@@ -235,16 +278,36 @@ class _StatusChip extends StatelessWidget {
 
 class _AdminRequestItem {
   const _AdminRequestItem({
+    required this.requestId,
     required this.customerName,
+    required this.contactMasked,
     required this.deviceModel,
     required this.issue,
     required this.status,
     required this.updatedAt,
   });
 
+  final String requestId;
   final String customerName;
+  final String contactMasked;
   final String deviceModel;
   final String issue;
   final AdminRequestFilter status;
   final String updatedAt;
+}
+
+class _RequestsSkeleton extends StatelessWidget {
+  const _RequestsSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: List<Widget>.generate(3, (int index) {
+        return Padding(
+          padding: EdgeInsets.only(bottom: index == 2 ? 0 : 10),
+          child: const AppCardSkeleton(height: 112),
+        );
+      }),
+    );
+  }
 }

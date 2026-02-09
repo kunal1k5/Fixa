@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../theme/motion.dart';
+
 class AppShimmer extends StatefulWidget {
   const AppShimmer({required this.child, super.key});
 
@@ -16,10 +18,8 @@ class _AppShimmerState extends State<AppShimmer>
   @override
   void initState() {
     super.initState();
-    _controller = AnimationController(
-      duration: const Duration(milliseconds: 1200),
-      vsync: this,
-    )..repeat();
+    _controller = AnimationController(duration: AppMotion.shimmer, vsync: this)
+      ..repeat();
   }
 
   @override

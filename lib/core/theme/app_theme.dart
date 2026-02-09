@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'motion.dart';
 import 'spacing.dart';
 import 'text_styles.dart';
 
@@ -137,7 +138,7 @@ ThemeData _baseTheme(Brightness brightness) {
         ),
         shape: WidgetStatePropertyAll<RoundedRectangleBorder>(buttonShape),
         textStyle: WidgetStatePropertyAll<TextStyle?>(textTheme.titleMedium),
-        animationDuration: const Duration(milliseconds: 120),
+        animationDuration: AppMotion.tap,
         elevation: WidgetStateProperty.resolveWith<double>((
           Set<WidgetState> states,
         ) {

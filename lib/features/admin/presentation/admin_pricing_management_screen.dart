@@ -17,10 +17,22 @@ class _AdminPricingManagementScreenState
     extends State<AdminPricingManagementScreen> {
   final List<_PricingItem> _pricing = <_PricingItem>[
     _PricingItem(service: 'Screen Replacement', minPrice: 1800, maxPrice: 4200),
-    _PricingItem(service: 'Battery Replacement', minPrice: 1200, maxPrice: 2600),
-    _PricingItem(service: 'Charging Port Repair', minPrice: 900, maxPrice: 2200),
+    _PricingItem(
+      service: 'Battery Replacement',
+      minPrice: 1200,
+      maxPrice: 2600,
+    ),
+    _PricingItem(
+      service: 'Charging Port Repair',
+      minPrice: 900,
+      maxPrice: 2200,
+    ),
     _PricingItem(service: 'Speaker Repair', minPrice: 700, maxPrice: 1900),
-    _PricingItem(service: 'Water Damage Repair', minPrice: 1600, maxPrice: 4800),
+    _PricingItem(
+      service: 'Water Damage Repair',
+      minPrice: 1600,
+      maxPrice: 4800,
+    ),
   ];
 
   Future<void> _editPricing(_PricingItem item) async {
@@ -190,4 +202,3 @@ class _PricingItem {
   final int minPrice;
   final int maxPrice;
 }
-

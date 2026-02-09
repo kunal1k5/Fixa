@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../theme/motion.dart';
+
 class PressableScale extends StatefulWidget {
   const PressableScale({
     required this.child,
@@ -38,7 +40,7 @@ class _PressableScaleState extends State<PressableScale> {
       onPointerCancel: (_) => _setPressed(false),
       child: AnimatedScale(
         scale: _scale,
-        duration: const Duration(milliseconds: 120),
+        duration: AppMotion.tap,
         curve: Curves.easeOutCubic,
         child: widget.child,
       ),

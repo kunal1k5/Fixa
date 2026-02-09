@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../core/theme/app_theme.dart';
 import '../../admin/presentation/admin_dashboard_screen.dart';
+import '../../admin/presentation/admin_profile_screen.dart';
 import '../../admin/presentation/admin_repair_requests_screen.dart';
 import '../../admin/presentation/admin_technicians_screen.dart';
-import '../../profile/presentation/profile_screen.dart';
 
 enum AdminAppTab { dashboard, requests, technicians, profile }
 
@@ -24,7 +25,7 @@ class _AdminAppShellState extends State<AdminAppShell> {
     const AdminDashboardScreen(),
     const AdminRepairRequestsScreen(),
     const AdminTechniciansScreen(),
-    const ProfileScreen(),
+    const AdminProfileScreen(),
   ];
 
   @override
@@ -44,8 +45,10 @@ class _AdminAppShellState extends State<AdminAppShell> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: AppColors.backgroundLight,
       body: IndexedStack(index: _currentIndex, children: _pages),
       bottomNavigationBar: BottomNavigationBar(
+        type: BottomNavigationBarType.fixed,
         currentIndex: _currentIndex,
         onTap: (int index) {
           if (index == _currentIndex) return;

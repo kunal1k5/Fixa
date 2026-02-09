@@ -317,9 +317,6 @@ class _AppShellState extends State<AppShell> {
               type: BottomNavigationBarType.fixed,
               currentIndex: _navigationController.currentIndex,
               onTap: _navigationController.selectIndex,
-              selectedItemColor: AppColors.primary,
-              unselectedItemColor: const Color(0xFF7988A8),
-              selectedLabelStyle: const TextStyle(fontWeight: FontWeight.w700),
               items: const <BottomNavigationBarItem>[
                 BottomNavigationBarItem(
                   icon: Icon(Icons.home_outlined),

@@ -57,7 +57,7 @@ final routes = <GoRoute>[
     path: '/app/technician',
     name: 'technicianApp',
     builder: (_, __) =>
-        const TechnicianAppShell(initialTab: TechnicianAppTab.assigned),
+        const TechnicianAppShell(initialTab: TechnicianAppTab.myJobs),
   ),
   GoRoute(
     path: '/admin',
@@ -68,7 +68,7 @@ final routes = <GoRoute>[
     path: '/technician',
     name: 'technicianHome',
     builder: (_, __) =>
-        const TechnicianAppShell(initialTab: TechnicianAppTab.assigned),
+        const TechnicianAppShell(initialTab: TechnicianAppTab.myJobs),
   ),
   GoRoute(
     path: '/repairs/create',

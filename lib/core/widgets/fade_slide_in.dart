@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 
+import '../theme/motion.dart';
+
 class FadeSlideIn extends StatefulWidget {
   const FadeSlideIn({
     required this.child,
     this.delay = Duration.zero,
-    this.duration = const Duration(milliseconds: 320),
+    this.duration = AppMotion.cardEnter,
     this.beginOffset = const Offset(0, 0.05),
     super.key,
   });

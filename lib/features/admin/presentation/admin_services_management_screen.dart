@@ -44,7 +44,9 @@ class _AdminServicesManagementScreenState
 
   void _toggleService(int index, bool value) {
     HapticFeedback.selectionClick();
-    setState(() => _services[index] = _services[index].copyWith(isEnabled: value));
+    setState(
+      () => _services[index] = _services[index].copyWith(isEnabled: value),
+    );
   }
 
   void _showActionMessage(String message) {
@@ -130,7 +132,8 @@ class _AdminServicesManagementScreenState
                             ),
                             const Spacer(),
                             TextButton.icon(
-                              onPressed: () => _showActionMessage('Edit service'),
+                              onPressed: () =>
+                                  _showActionMessage('Edit service'),
                               icon: const Icon(Icons.edit_outlined, size: 18),
                               label: const Text('Edit'),
                             ),
@@ -188,4 +191,3 @@ class _ServiceItem {
     );
   }
 }
-

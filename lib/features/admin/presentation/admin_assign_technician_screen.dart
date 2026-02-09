@@ -64,9 +64,6 @@ class _AdminAssignTechnicianScreenState
 
     HapticFeedback.mediumImpact();
     Navigator.of(context).pop<String>(selected.name);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('${selected.name} assigned (UI placeholder).')),
-    );
   }
 
   @override
@@ -263,4 +260,3 @@ class _TechnicianOption {
   final int activeJobs;
   final String distance;
 }
-
